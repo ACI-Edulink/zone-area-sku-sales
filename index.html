@@ -744,6 +744,11 @@ td.asm-hl{background:#f0f6ff!important;color:var(--info)!important;font-weight:6
 .psx-pill{border:1px solid #d8e1ed;background:#f2f5f9;color:#34475f;border-radius:20px;padding:5px 11px;font-size:10.5px;font-weight:700;cursor:pointer;}
 .psx-pill:hover{background:#e8eff7;}
 .psx-pill.on{background:#ef8c2f;border-color:#ef8c2f;color:#fff;}
+.ps-tabs .msel{margin-left:6px;}
+.ps-tabs .msel-btn{height:29px;min-width:150px;max-width:230px;padding:0 26px 0 10px;border:1px solid #d8e1ed;border-radius:7px;background-color:#f2f5f9;font-size:10px;font-weight:800;color:#21344f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ps-tabs .msel-btn.has-sel{border-color:#ef8c2f;color:#c9701a;}
+.dsel-grp{padding:6px 8px 2px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8492a6;}
+@media(max-width:768px){.ps-tabs{flex-wrap:wrap;}}
 @media(max-width:768px){.psx-grid{grid-template-columns:1fr;}}
 .ps-chart-wrap{position:relative;width:100%;height:370px;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%);border:1px solid #edf1f6;border-radius:12px;padding:5px;}
 .ps-chart{width:100%;height:100%;display:block;}
@@ -6243,8 +6248,10 @@ setTimeout(function(){
     </div>
     <div class="ps-tabs">
       <button class="ps-tab" data-pstab="asmTrend">ASM Trend</button>
-      <button class="ps-tab" data-pstab="distTrend">Distributor Trend</button>
+      <button class="ps-tab" data-pstab="catTrend">Category Trend</button>
+      <button class="ps-tab" data-pstab="distTrend">Customer Trend</button>
       <button class="ps-tab active" data-pstab="asmList">ASM Contribution</button>
+      <div class="msel" id="psgWrap"><button type="button" class="msel-btn" id="psgBtn" title="">All Distributors</button><div class="msel-pop dsel-pop" id="psgPop"></div></div>
     </div>
     <div id="psDistPane" style="display:none;">
       <div id="psDistPills" class="psx-pills"></div>
@@ -6254,6 +6261,10 @@ setTimeout(function(){
     <div id="psAsmTrendPane" style="display:none;">
       <div id="psAsmGrid" class="psx-grid"><div class="psx-empty">Select a Zone card (or the Zone filter) to see each ASM's trend.</div></div>
       <div class="ps-chart-wrap" style="display:none"><svg id="psAsmChart" class="ps-chart" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMid meet"><text x="500" y="180" text-anchor="middle" fill="#8492a6" font-size="14">No sales data for the selected filters</text></svg></div>
+    </div>
+    <div id="psCatTrendPane" style="display:none;">
+      <div id="psCtPills" class="psx-pills"></div>
+      <div id="psCtGrid" class="psx-grid"><div class="psx-empty">Select a Zone card, then choose an ASM to see all the categories that ASM sold.</div></div>
     </div>
     <div id="psAsmListPane">
       <div class="ps-contrib-grid">
@@ -6424,14 +6435,14 @@ setTimeout(function(){
   function renderContributionList(id,entries,emptyText){const el=document.getElementById(id);if(!el)return;if(!entries.length){el.innerHTML='<div class="ps-empty">'+emptyText+'</div>';return;}const total=entries.reduce((s,x)=>s+x[1],0)||1;el.innerHTML=entries.map((x,i)=>`<div class="ps-row"><div class="ps-rank">${i+1}</div><div><div class="ps-row-name">${esc(x[0])}</div><div class="ps-row-meta">${(x[1]/total*100).toFixed(1)}% contribution</div></div><div class="ps-row-val">${fmt(x[1])}</div></div>`).join('');}
   function renderAsmSection(){
     const z=selectedZone||ps.zone;if(!z){document.getElementById('psZoneTitle').textContent='ASM & Category Contribution';document.getElementById('psZoneSub').textContent='Select a Zone card above to drill into its ASMs';svgChart('psAsmChart',[]);renderContributionList('psAsmList',[],'Select a Zone card');renderContributionList('psCatList',[],'Select a Zone card');return;}
-    const rs=rows().filter(r=>r.z===z&&(!ps.year||String(r.y)===String(ps.year))&&(!ps.cat||r.cat===ps.cat)&&(!ps.asm||r.a===ps.asm));
+    const rs=rows().filter(r=>r.z===z&&(!ps.year||String(r.y)===String(ps.year))&&(!ps.cat||r.cat===ps.cat)&&(!ps.asm||r.a===ps.asm)&&(!psLocS||psLocS.has(r.c)));
     document.getElementById('psZoneTitle').textContent=z+' — ASM Performance';document.getElementById('psZoneSub').textContent='Click an ASM in the contribution list to open its Category + Customer trends';svgChart('psAsmChart',seriesFor(rs,'a').slice(0,10),'asm');
     const byAsm={},byCat={};rs.forEach(r=>{byAsm[r.a]=(byAsm[r.a]||0)+r.nsi;byCat[r.cat]=(byCat[r.cat]||0)+r.nsi;});const asmList=Object.entries(byAsm).sort((a,b)=>b[1]-a[1]),catList=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
     const al=document.getElementById('psAsmList'),total=asmList.reduce((s,x)=>s+x[1],0)||1;al.innerHTML=asmList.map((x,i)=>`<div class="ps-row" data-asm="${esc(x[0])}" style="cursor:pointer"><div class="ps-rank">${i+1}</div><div><div class="ps-row-name">${esc(x[0])}</div><div class="ps-row-meta">${(x[1]/total*100).toFixed(1)}% contribution</div></div><div class="ps-row-val">${fmt(x[1])}</div></div>`).join('');al.querySelectorAll('.ps-row').forEach(el=>el.onclick=()=>psxSelectAsm(el.dataset.asm));
     renderContributionList('psCatList',catList,'No product categories for this selection');
   }
   function renderAsmDetail(){if(!selectedAsm)return;const z=selectedZone||ps.zone;const rs=rows().filter(r=>r.z===z&&r.a===selectedAsm&&(!ps.year||String(r.y)===String(ps.year))&&(!ps.cat||r.cat===ps.cat));const detailCat=selectedDetailCategory&&rs.some(r=>r.cat===selectedDetailCategory)?selectedDetailCategory:'';if(detailCat!==selectedDetailCategory)selectedDetailCategory=detailCat;const custRs=detailCat?rs.filter(r=>r.cat===detailCat):rs;document.getElementById('psDetailTitle').textContent=selectedAsm+' — Detailed Trend';document.getElementById('psDetailSub').textContent=(z||'')+' · 9-month Primary Sales'+(detailCat?' · Selected category drill-down: '+detailCat:' · Click a category line or legend to open a separate category + customer drill-down below');svgChart('psCatChart',seriesFor(rs,'cat').slice(0,10),'cat');svgChart('psCustChart',seriesFor(rs,'c').slice(0,8),'cust');const wrap=document.getElementById('psSelectedDetailWrap');if(!detailCat){wrap.style.display='none';return;}wrap.style.display='block';document.getElementById('psSelectedDetailNote').textContent='Selected category: '+detailCat+' · Customer trends below include only customers who sold this category';document.getElementById('psSelectedCustTitle').textContent='Customer Trend — '+detailCat;svgChart('psSelectedCatChart',seriesFor(rs.filter(r=>r.cat===detailCat),'cat'),'single');svgChart('psSelectedCustChart',seriesFor(custRs,'c'),'cust');}
-  function bindFilters(){['psYear','psZone','psAsm','psCat'].forEach(id=>{const e=document.getElementById(id);if(!e)return;e.onchange=()=>{ps.year=document.getElementById('psYear').value;ps.zone=document.getElementById('psZone').value;ps.asm=document.getElementById('psAsm').value;ps.cat=document.getElementById('psCat').value;selectedDetailCategory='';if(id==='psZone'){selectedZone=ps.zone;psSetMode('asmTrend');selectedAsm='';ps.asm='';document.getElementById('psSelectedDetailWrap').style.display='none';document.getElementById('psDetailPanel').style.display='none';}if(id==='psAsm'){selectedAsm=ps.asm;selectedZone=ps.zone||selectedZone;if(!ps.asm){document.getElementById('psSelectedDetailWrap').style.display='none';document.getElementById('psDetailPanel').style.display='none';}}if(id==='psAsm'&&ps.asm)psSetMode('distTrend');fillFilters();renderPrimarySalesTrend();};});document.querySelectorAll('.ps-tab').forEach(b=>b.onclick=()=>psSetMode(b.dataset.pstab));}
+  function bindFilters(){['psYear','psZone','psAsm','psCat'].forEach(id=>{const e=document.getElementById(id);if(!e)return;e.onchange=()=>{ps.year=document.getElementById('psYear').value;ps.zone=document.getElementById('psZone').value;ps.asm=document.getElementById('psAsm').value;ps.cat=document.getElementById('psCat').value;selectedDetailCategory='';if(id==='psZone'){selectedZone=ps.zone;psSetMode('asmTrend');selectedAsm='';ps.asm='';document.getElementById('psSelectedDetailWrap').style.display='none';document.getElementById('psDetailPanel').style.display='none';}if(id==='psAsm'){selectedAsm=ps.asm;selectedZone=ps.zone||selectedZone;if(!ps.asm){document.getElementById('psSelectedDetailWrap').style.display='none';document.getElementById('psDetailPanel').style.display='none';}}if(id==='psAsm'&&ps.asm)psSetMode('catTrend');fillFilters();renderPrimarySalesTrend();};});document.querySelectorAll('.ps-tab').forEach(b=>b.onclick=()=>psSetMode(b.dataset.pstab));}
   /* ── IMS (secondary) overlay for this tab ── */
   function imsRowsT4(opts){
     opts=opts||{};
@@ -6478,6 +6489,7 @@ setTimeout(function(){
     document.getElementById('psAsmTrendPane').style.display=mode==='asmTrend'?'block':'none';
     document.getElementById('psDistPane').style.display=mode==='distTrend'?'block':'none';
     document.getElementById('psAsmListPane').style.display=mode==='asmList'?'block':'none';
+    const _ctp=document.getElementById('psCatTrendPane');if(_ctp)_ctp.style.display=mode==='catTrend'?'block':'none';
   }
   function psxWindow(){
     let best=-1;(DATA.products||[]).forEach(p=>(p.custMonthly||[]).forEach(r=>{if((+r.nsi||0)>0){const k=r.y*12+MO.indexOf(r.m);if(k>best)best=k;}}));
@@ -6515,7 +6527,7 @@ setTimeout(function(){
   }
   let psxDist='';
   function psxSelectDist(d){psxDist=(psxDist===d)?'':d;psxRender();if(psxDist){const e=document.getElementById('psCatPane');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'nearest'});}}
-  function psxSelectAsm(name){if(name!==selectedAsm)psxDist='';selectedAsm=name;ps.asm=name;selectedDetailCategory='';psSetMode('distTrend');fillFilters();renderPrimarySalesTrend();}
+  function psxSelectAsm(name){if(name!==selectedAsm)psxDist='';selectedAsm=name;ps.asm=name;selectedDetailCategory='';psSetMode('catTrend');fillFilters();renderPrimarySalesTrend();}
   function psxRender(){
     const gA=document.getElementById('psAsmGrid'),gD=document.getElementById('psDistGrid'),pills=document.getElementById('psDistPills');if(!gA||!gD)return;
     const win=psxWindow(),idx={};win.forEach((w,i)=>idx[w.y+'|'+w.m]=i);
@@ -6527,14 +6539,14 @@ setTimeout(function(){
     (DATA.products||[]).forEach(p=>{
       if(ps.cat&&p.category!==ps.cat)return;
       (p.custMonthly||[]).forEach(r=>{
-        if(r.z!==z)return;if(psDistS&&!psDistS.has(r.c))return;const i=idx[r.y+'|'+r.m];if(i===undefined)return;const v=+r.nsi||0;
+        if(r.z!==z)return;if(psDistS&&!psDistS.has(r.c))return;if(psLocS&&!psLocS.has(r.c))return;const i=idx[r.y+'|'+r.m];if(i===undefined)return;const v=+r.nsi||0;
         (asmV[r.a]||(asmV[r.a]=win.map(()=>0)))[i]+=v;
         if(asmSel&&r.a===asmSel){(distV[r.c]||(distV[r.c]=win.map(()=>0)))[i]+=v;if(psxDist&&r.c===psxDist)(catV[p.category||'Uncategorized']||(catV[p.category||'Uncategorized']=win.map(()=>0)))[i]+=v;}
       });
     });
     const sum=a=>a.reduce((x,y)=>x+y,0);
     const asms=Object.keys(asmV).filter(a=>sum(asmV[a])>0).sort((a,b)=>sum(asmV[b])-sum(asmV[a]));
-    gA.innerHTML=asms.length?asms.map(a=>psxCard(a,asmV[a],win,a===asmSel?'sel':'','data-asm="'+esc(a)+'"','Click for distributors')).join(''):msg('No sales data for this selection.');
+    gA.innerHTML=asms.length?asms.map(a=>psxCard(a,asmV[a],win,a===asmSel?'sel':'','data-asm="'+esc(a)+'"','Click for categories')).join(''):msg('No sales data for this selection.');
     gA.querySelectorAll('.psx-card').forEach(c=>c.onclick=()=>psxSelectAsm(c.dataset.asm));
     pills.innerHTML=asms.map(a=>'<button type="button" class="psx-pill'+(a===asmSel?' on':'')+'" data-asm="'+esc(a)+'">'+esc(a)+'</button>').join('');
     pills.querySelectorAll('.psx-pill').forEach(b=>b.onclick=()=>psxSelectAsm(b.dataset.asm));
@@ -6545,6 +6557,78 @@ setTimeout(function(){
     if(psxDist&&!distV[psxDist])psxDist='';
     if(psxDist&&cp){const cs=Object.keys(catV).filter(k=>sum(catV[k])>0).sort((a,b)=>sum(catV[b])-sum(catV[a]));cp.innerHTML='<div class="psx-catpane"><div class="psx-cathd"><span><b>'+esc(psxDist)+'</b> · Category trend · '+cs.length+' categor'+(cs.length===1?'y':'ies')+' sold · '+esc(win[0].m.slice(0,3)+" '"+String(win[0].y).slice(2))+' to '+esc(win[win.length-1].m.slice(0,3)+" '"+String(win[win.length-1].y).slice(2))+'</span><button type="button" id="psxCatClose">Close</button></div><div class="psx-grid">'+(cs.length?cs.map((k,i)=>psxCard(k,catV[k],win,'','','#'+(i+1))).join(''):msg('No category sales for this distributor.'))+'</div></div>';const cb=document.getElementById('psxCatClose');if(cb)cb.onclick=()=>psxSelectDist(psxDist);}
   }
+
+  /* ── Category Trend: categories of the selected ASM (or the whole Zone when no ASM is chosen), 13 months, Primary / NSI ── */
+  function psxCatRender(){
+    const gC=document.getElementById('psCtGrid'),pills=document.getElementById('psCtPills');if(!gC||!pills)return;
+    const win=psxWindow(),idx={};win.forEach((w,i)=>idx[w.y+'|'+w.m]=i);
+    let z=selectedZone||ps.zone;
+    if(!z&&ps.asm){const r=rows().find(r=>r.a===ps.asm);if(r)z=r.z;}
+    const msg=t=>'<div class="psx-empty">'+t+'</div>';
+    if(!z){pills.innerHTML='';gC.innerHTML=msg('Select a Zone card to see its category trend.');return;}
+    const asmT={},catV={},asmSel=ps.asm||'';
+    (DATA.products||[]).forEach(p=>{
+      (p.custMonthly||[]).forEach(r=>{
+        if(r.z!==z)return;if(psDistS&&!psDistS.has(r.c))return;if(psLocS&&!psLocS.has(r.c))return;const i=idx[r.y+'|'+r.m];if(i===undefined)return;
+        if(ps.cat&&p.category!==ps.cat)return;const v=+r.nsi||0;
+        asmT[r.a]=(asmT[r.a]||0)+v;
+        if(!asmSel||r.a===asmSel){const k=p.category||'Uncategorized';(catV[k]||(catV[k]=win.map(()=>0)))[i]+=v;}
+      });
+    });
+    const sum=a=>a.reduce((x,y)=>x+y,0);
+    const asms=Object.keys(asmT).filter(a=>asmT[a]>0).sort((a,b)=>asmT[b]-asmT[a]);
+    pills.innerHTML='<button type="button" class="psx-pill'+(!asmSel?' on':'')+'" data-all="1">All ASMs</button>'+asms.map(a=>'<button type="button" class="psx-pill'+(a===asmSel?' on':'')+'" data-asm="'+esc(a)+'">'+esc(a)+'</button>').join('');
+    pills.querySelectorAll('.psx-pill[data-asm]').forEach(b=>b.onclick=()=>{const n=b.dataset.asm;if(n!==selectedAsm)psxDist='';selectedAsm=n;ps.asm=n;selectedDetailCategory='';fillFilters();renderPrimarySalesTrend();});
+    const allB=pills.querySelector('.psx-pill[data-all]');if(allB)allB.onclick=()=>{selectedAsm='';ps.asm='';psxDist='';selectedDetailCategory='';document.getElementById('psDetailPanel').style.display='none';fillFilters();renderPrimarySalesTrend();};
+    const cs=Object.keys(catV).filter(k=>sum(catV[k])>0).sort((a,b)=>sum(catV[b])-sum(catV[a]));
+    const tot=cs.reduce((x,k)=>x+sum(catV[k]),0)||1;
+    gC.innerHTML='<div class="psx-note">'+esc(asmSel||(z+' · Zone total (all ASMs)'))+' · '+cs.length+' categor'+(cs.length===1?'y':'ies')+' sold · sorted by contribution · '+esc(win[0].m.slice(0,3)+" '"+String(win[0].y).slice(2))+' to '+esc(win[win.length-1].m.slice(0,3)+" '"+String(win[win.length-1].y).slice(2))+'</div>'+(cs.length?cs.map((k,i)=>psxCard(k,catV[k],win,'','','#'+(i+1)+' · '+(sum(catV[k])/tot*100).toFixed(1)+'%')).join(''):msg('No category sales for this selection in the period.'));
+  }
+
+  /* ── Distributor filter beside the ASM Contribution button (with customer groups) ── */
+  let psLoc=[],psLocS=null,psgCtl=null;
+  const PSG_RULES=[['ACI',/^(advanced chemical industries|aci\b)/i],['UTAH',/^utah\b/i],['Pacific',/^pacific\b/i],['Square',/^square\b/i],['Snowtex',/^snowtex\b/i],['Evitex',/^evitex\b/i],['Standard Stitches',/^standard stitches\b/i],['Fakir',/^fakir\b/i],['Civil Engineers',/^the civil engineers\b/i],['Healthcare',/^healthcare\b/i]];
+  function psgGroups(opts){const g=[];PSG_RULES.forEach(r=>{const m=opts.filter(o=>r[1].test(String(o).trim()));if(m.length>1)g.push({name:'All '+r[0],members:m});});return g;}
+  function psgBuild(){
+    const btn=document.getElementById('psgBtn'),pop=document.getElementById('psgPop');if(!btn||!pop)return null;
+    const wrap=btn.parentElement;let q='',lastKey=null,opts=[],groups=[];
+    pop.innerHTML='<div class="dsel-top"><input type="text" class="dsel-q" placeholder="Search distributor / customer..."></div><div class="dsel-all"></div><div class="dsel-list"></div><div class="msel-actions"><button type="button" data-act="shown">Select shown</button><button type="button" data-act="clear">Clear</button></div>';
+    const qEl=pop.querySelector('.dsel-q'),allEl=pop.querySelector('.dsel-all'),listEl=pop.querySelector('.dsel-list');
+    function label(){const a=psLoc;let t='All Distributors';if(a.length===1)t=a[0];else if(a.length>1){t=a.length+' Distributors';const sa=new Set(a);const g=groups.find(x=>x.members.length===sa.size&&x.members.every(m=>sa.has(m)));if(g)t=g.name;}btn.textContent=t;btn.classList.toggle('has-sel',a.length>0);btn.title=a.length?a.join(', '):'';}
+    function apply(a){psLoc=a;psLocS=a.length?new Set(a):null;}
+    function paintAll(){allEl.innerHTML='<label class="msel-opt dsel-opt" style="font-weight:700;"><input type="checkbox"'+(psLoc.length===0?' checked':'')+'><span>All Distributors <small style="font-weight:500;color:#8492a6;">('+opts.length+')</small></span></label>';
+      allEl.querySelector('input').onchange=()=>{apply([]);paintList();paintAll();label();renderPrimarySalesTrend();};}
+    function paintList(){
+      const sel=new Set(psLoc),f=q.trim().toLowerCase();
+      const shown=opts.filter(o=>!f||o.toLowerCase().indexOf(f)>=0);
+      const gs=groups.filter(g=>!f||g.name.toLowerCase().indexOf(f)>=0||g.members.some(m=>m.toLowerCase().indexOf(f)>=0));
+      let h='';
+      if(gs.length)h+='<div class="dsel-grp">Customer groups</div>'+gs.map((g,i)=>'<label class="msel-opt dsel-opt" style="font-weight:700;"><input type="checkbox" data-g="'+i+'"><span>'+esc(g.name)+' <small style="font-weight:500;color:#8492a6;">('+g.members.length+')</small></span></label>').join('')+'<div class="dsel-grp">Individual</div>';
+      h+=shown.length?shown.map((o,i)=>'<label class="msel-opt dsel-opt"><input type="checkbox" data-i="'+i+'"'+(sel.has(o)?' checked':'')+'><span>'+esc(o)+'</span></label>').join(''):'<div class="dsel-none">No distributor matches.</div>';
+      listEl.innerHTML=h;
+      listEl.querySelectorAll('input[data-g]').forEach(cb=>{const g=gs[+cb.dataset.g],n=g.members.filter(m=>sel.has(m)).length;cb.checked=n===g.members.length;cb.indeterminate=n>0&&n<g.members.length;
+        cb.onchange=()=>{let a=psLoc.slice();if(cb.checked){g.members.forEach(m=>{if(a.indexOf(m)<0)a.push(m);});}else a=a.filter(x=>g.members.indexOf(x)<0);apply(a);paintList();paintAll();label();renderPrimarySalesTrend();};});
+      listEl.querySelectorAll('input[data-i]').forEach(cb=>{cb.onchange=()=>{const name=shown[+cb.dataset.i];let a=psLoc.slice();if(cb.checked){if(a.indexOf(name)<0)a.push(name);}else a=a.filter(x=>x!==name);apply(a);paintList();paintAll();label();renderPrimarySalesTrend();};});
+      listEl._shown=shown;
+    }
+    qEl.oninput=()=>{q=qEl.value;paintList();};
+    pop.querySelector('[data-act="shown"]').onclick=()=>{const a=new Set(psLoc);(listEl._shown||[]).forEach(x=>a.add(x));apply([...a]);paintList();paintAll();label();renderPrimarySalesTrend();};
+    pop.querySelector('[data-act="clear"]').onclick=()=>{apply([]);paintList();paintAll();label();renderPrimarySalesTrend();};
+    btn.onclick=e=>{e.stopPropagation();pop.classList.toggle('open');if(pop.classList.contains('open')){try{qEl.focus();}catch(_){}}};
+    pop.addEventListener('click',e=>e.stopPropagation());
+    document.addEventListener('click',e=>{if(!wrap.contains(e.target))pop.classList.remove('open');});
+    function refresh(force){
+      const key=(ps.zone||selectedZone||'')+'|'+(ps.asm||'')+'|'+(ps.cat||'');if(!force&&key===lastKey)return false;
+      lastKey=key;opts=psdOptions();groups=psgGroups(opts);
+      const keep=psLoc.filter(x=>opts.indexOf(x)>=0),pruned=keep.length!==psLoc.length;
+      if(pruned)apply(keep);
+      paintList();paintAll();label();return pruned;
+    }
+    refresh(true);
+    return {refresh};
+  }
+  function psgInit(){if(psgCtl)return;psgCtl=psgBuild();}
+  function psgRefresh(){if(psgCtl&&psgCtl.refresh())psLocS=psLoc.length?new Set(psLoc):null;}
 
   function psdOptions(){
     const win=psxWindow(),ok={};win.forEach(w=>ok[w.y+'|'+w.m]=1);
@@ -6562,8 +6646,9 @@ setTimeout(function(){
   }
   window.renderPrimarySalesTrend=function(){
     if(!document.getElementById('tab4'))return;
-    fillFilters();try{psdInit();psdRefresh();}catch(e){console.error('dist filter',e);}renderZoneCards();renderMain();renderAsmSection();
+    fillFilters();try{psdInit();psdRefresh();}catch(e){console.error('dist filter',e);}try{psgInit();psgRefresh();}catch(e){console.error('section dist filter',e);}renderZoneCards();renderMain();renderAsmSection();
     try{psxRender();}catch(e){console.error('ASM/Distributor graphs',e);}
+    try{psxCatRender();}catch(e){console.error('ASM category trend',e);}
     try{imsDecorateTab4();}catch(e){console.error('IMS trend',e);}
     if(selectedAsm)renderAsmDetail();
   };
