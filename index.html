@@ -749,6 +749,15 @@ td.asm-hl{background:#f0f6ff!important;color:var(--info)!important;font-weight:6
 .ps-tabs .msel-btn.has-sel{border-color:#ef8c2f;color:#c9701a;}
 .dsel-grp{padding:6px 8px 2px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8492a6;}
 @media(max-width:768px){.ps-tabs{flex-wrap:wrap;}}
+.psx-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.psx-kpi{background:#fff;border:1px solid #e2e9f1;border-top:3px solid #4a7fbd;border-radius:12px;padding:10px 14px;box-shadow:0 1px 6px rgba(11,31,58,.05);}
+.psx-kpi small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#6b7a90;}
+.psx-kpi b{display:block;font-size:22px;font-weight:800;color:#16875f;margin:3px 0 1px;}
+.psx-kpi span{display:block;font-size:10.5px;color:#7a8798;}
+.psx-kpi.up{border-top-color:#16875f;}.psx-kpi.up b{color:#16875f;}
+.psx-kpi.dn{border-top-color:#d64545;}.psx-kpi.dn b{color:#d64545;}
+.psx-kpi.cu{border-top-color:#ef8c2f;}.psx-kpi.cu b{color:#c9701a;}
+@media(max-width:768px){.psx-kpis{gap:8px;}.psx-kpi{padding:8px 9px;}.psx-kpi b{font-size:16px;}.psx-kpi span{font-size:9px;}}
 @media(max-width:768px){.psx-grid{grid-template-columns:1fr;}}
 .ps-chart-wrap{position:relative;width:100%;height:370px;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%);border:1px solid #edf1f6;border-radius:12px;padding:5px;}
 .ps-chart{width:100%;height:100%;display:block;}
@@ -6552,12 +6561,24 @@ setTimeout(function(){
     pills.querySelectorAll('.psx-pill').forEach(b=>b.onclick=()=>psxSelectAsm(b.dataset.asm));
     if(!asmSel){gD.innerHTML=msg('Click an ASM graph, an ASM button above, or use the ASM filter to see that ASM\'s distributors.');return;}
     const ds=Object.keys(distV).filter(d=>sum(distV[d])>0).sort((a,b)=>sum(distV[b])-sum(distV[a]));
-    gD.innerHTML='<div class="psx-note">'+esc(asmSel)+' · '+ds.length+' billing distributor'+(ds.length===1?'':'s')+' · click a distributor for its category trends · '+esc(win[0].m.slice(0,3)+" '"+String(win[0].y).slice(2))+' to '+esc(win[win.length-1].m.slice(0,3)+" '"+String(win[win.length-1].y).slice(2))+'</div>'+(ds.length?ds.map((d,i)=>psxCard(d,distV[d],win,d===psxDist?'sel':'','data-dist="'+esc(d)+'"','#'+(i+1))).join(''):msg('No distributor sales for this ASM in the period.'));
+    gD.innerHTML=psxKpiHtml(win,win.map((_,i)=>ds.reduce((x,d)=>x+distV[d][i],0)),ds.length)+'<div class="psx-note">'+esc(asmSel)+' · '+ds.length+' billing distributor'+(ds.length===1?'':'s')+' · click a distributor for its category trends · '+esc(win[0].m.slice(0,3)+" '"+String(win[0].y).slice(2))+' to '+esc(win[win.length-1].m.slice(0,3)+" '"+String(win[win.length-1].y).slice(2))+'</div>'+(ds.length?ds.map((d,i)=>psxCard(d,distV[d],win,d===psxDist?'sel':'','data-dist="'+esc(d)+'"','#'+(i+1))).join(''):msg('No distributor sales for this ASM in the period.'));
     gD.querySelectorAll('.psx-card[data-dist]').forEach(c=>c.onclick=()=>psxSelectDist(c.dataset.dist));
     if(psxDist&&!distV[psxDist])psxDist='';
     if(psxDist&&cp){const cs=Object.keys(catV).filter(k=>sum(catV[k])>0).sort((a,b)=>sum(catV[b])-sum(catV[a]));cp.innerHTML='<div class="psx-catpane"><div class="psx-cathd"><span><b>'+esc(psxDist)+'</b> · Category trend · '+cs.length+' categor'+(cs.length===1?'y':'ies')+' sold · '+esc(win[0].m.slice(0,3)+" '"+String(win[0].y).slice(2))+' to '+esc(win[win.length-1].m.slice(0,3)+" '"+String(win[win.length-1].y).slice(2))+'</span><button type="button" id="psxCatClose">Close</button></div><div class="psx-grid">'+(cs.length?cs.map((k,i)=>psxCard(k,catV[k],win,'','','#'+(i+1))).join(''):msg('No category sales for this distributor.'))+'</div></div>';const cb=document.getElementById('psxCatClose');if(cb)cb.onclick=()=>psxSelectDist(psxDist);}
   }
 
+  /* ── Summary cards (Total sales · Total customers · MoM growth) for Category / Customer Trend ── */
+  function psxKpiHtml(win,mt,nCust){
+    const n=win.length,tot=mt.reduce((x,y)=>x+y,0),now=new Date(),last=win[n-1];
+    const partial=MO.indexOf(last.m)===now.getMonth()&&Number(last.y)===now.getFullYear();
+    const li=partial?n-2:n-1,pi=li-1,lab=w=>w.m.slice(0,3)+" '"+String(w.y).slice(2);
+    let gv='n/a',cls='',sub='Not enough months of data';
+    if(pi>=0){
+      const cur=mt[li],prev=mt[pi];sub=lab(win[li])+' vs '+lab(win[pi])+(partial?' · '+lab(last)+' is month-to-date':'');
+      if(prev>0){const g=(cur-prev)/prev*100;gv=(g>=0?'▲ +':'▼ ')+g.toFixed(1)+'%';cls=g>=0?'up':'dn';}else{gv=cur>0?'New':'—';}
+    }
+    return '<div class="psx-kpis"><div class="psx-kpi"><small>Total Sales</small><b>'+fmt(tot)+'</b><span>13 months · '+esc(lab(win[0])+' – '+lab(last))+'</span></div><div class="psx-kpi cu"><small>Total Customers</small><b>'+nCust+'</b><span>with sales in the period</span></div><div class="psx-kpi '+cls+'"><small>MoM Growth / Degrowth</small><b>'+gv+'</b><span>'+esc(sub)+'</span></div></div>';
+  }
   /* ── Category Trend: categories of the selected ASM (or the whole Zone when no ASM is chosen), 13 months, Primary / NSI ── */
   function psxCatRender(){
     const gC=document.getElementById('psCtGrid'),pills=document.getElementById('psCtPills');if(!gC||!pills)return;
@@ -6566,13 +6587,13 @@ setTimeout(function(){
     if(!z&&ps.asm){const r=rows().find(r=>r.a===ps.asm);if(r)z=r.z;}
     const msg=t=>'<div class="psx-empty">'+t+'</div>';
     if(!z){pills.innerHTML='';gC.innerHTML=msg('Select a Zone card to see its category trend.');return;}
-    const asmT={},catV={},asmSel=ps.asm||'';
+    const asmT={},catV={},custT={},asmSel=ps.asm||'';
     (DATA.products||[]).forEach(p=>{
       (p.custMonthly||[]).forEach(r=>{
         if(r.z!==z)return;if(psDistS&&!psDistS.has(r.c))return;if(psLocS&&!psLocS.has(r.c))return;const i=idx[r.y+'|'+r.m];if(i===undefined)return;
         if(ps.cat&&p.category!==ps.cat)return;const v=+r.nsi||0;
         asmT[r.a]=(asmT[r.a]||0)+v;
-        if(!asmSel||r.a===asmSel){const k=p.category||'Uncategorized';(catV[k]||(catV[k]=win.map(()=>0)))[i]+=v;}
+        if(!asmSel||r.a===asmSel){const k=p.category||'Uncategorized';(catV[k]||(catV[k]=win.map(()=>0)))[i]+=v;custT[r.c]=(custT[r.c]||0)+v;}
       });
     });
     const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -6582,7 +6603,8 @@ setTimeout(function(){
     const allB=pills.querySelector('.psx-pill[data-all]');if(allB)allB.onclick=()=>{selectedAsm='';ps.asm='';psxDist='';selectedDetailCategory='';document.getElementById('psDetailPanel').style.display='none';fillFilters();renderPrimarySalesTrend();};
     const cs=Object.keys(catV).filter(k=>sum(catV[k])>0).sort((a,b)=>sum(catV[b])-sum(catV[a]));
     const tot=cs.reduce((x,k)=>x+sum(catV[k]),0)||1;
-    gC.innerHTML='<div class="psx-note">'+esc(asmSel||(z+' · Zone total (all ASMs)'))+' · '+cs.length+' categor'+(cs.length===1?'y':'ies')+' sold · sorted by contribution · '+esc(win[0].m.slice(0,3)+" '"+String(win[0].y).slice(2))+' to '+esc(win[win.length-1].m.slice(0,3)+" '"+String(win[win.length-1].y).slice(2))+'</div>'+(cs.length?cs.map((k,i)=>psxCard(k,catV[k],win,'','','#'+(i+1)+' · '+(sum(catV[k])/tot*100).toFixed(1)+'%')).join(''):msg('No category sales for this selection in the period.'));
+    const nCust=Object.keys(custT).filter(c=>custT[c]>0).length;
+    gC.innerHTML=psxKpiHtml(win,win.map((_,i)=>cs.reduce((x,k)=>x+catV[k][i],0)),nCust)+(cs.length?cs.map((k,i)=>psxCard(k,catV[k],win,'','','#'+(i+1)+' · '+(sum(catV[k])/tot*100).toFixed(1)+'%')).join(''):msg('No category sales for this selection in the period.'));
   }
 
   /* ── Distributor filter beside the ASM Contribution button (with customer groups) ── */
