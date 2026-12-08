@@ -749,7 +749,7 @@ td.asm-hl{background:#f0f6ff!important;color:var(--info)!important;font-weight:6
 .ps-tabs .msel-btn.has-sel{border-color:#ef8c2f;color:#c9701a;}
 .dsel-grp{padding:6px 8px 2px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8492a6;}
 @media(max-width:768px){.ps-tabs{flex-wrap:wrap;}}
-.psx-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.psx-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
 .psx-kpi{background:#fff;border:1px solid #e2e9f1;border-top:3px solid #4a7fbd;border-radius:12px;padding:10px 14px;box-shadow:0 1px 6px rgba(11,31,58,.05);}
 .psx-kpi small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#6b7a90;}
 .psx-kpi b{display:block;font-size:22px;font-weight:800;color:#16875f;margin:3px 0 1px;}
@@ -6577,7 +6577,7 @@ setTimeout(function(){
       const cur=mt[li],prev=mt[pi];sub=lab(win[li])+' vs '+lab(win[pi])+(partial?' · '+lab(last)+' is month-to-date':'');
       if(prev>0){const g=(cur-prev)/prev*100;gv=(g>=0?'▲ +':'▼ ')+g.toFixed(1)+'%';cls=g>=0?'up':'dn';}else{gv=cur>0?'New':'—';}
     }
-    return '<div class="psx-kpis"><div class="psx-kpi"><small>Total Sales</small><b>'+fmt(tot)+'</b><span>13 months · '+esc(lab(win[0])+' – '+lab(last))+'</span></div><div class="psx-kpi cu"><small>Total Customers</small><b>'+nCust+'</b><span>with sales in the period</span></div><div class="psx-kpi '+cls+'"><small>MoM Growth / Degrowth</small><b>'+gv+'</b><span>'+esc(sub)+'</span></div></div>';
+    return '<div class="psx-kpis"><div class="psx-kpi"><small>Total Sales</small><b>'+fmt(tot)+'</b><span>13 months · '+esc(lab(win[0])+' – '+lab(last))+'</span></div><div class="psx-kpi cu"><small>Total Customers</small><b>'+nCust+'</b><span>with sales in the period</span></div></div>';
   }
   /* ── Category Trend: categories of the selected ASM (or the whole Zone when no ASM is chosen), 13 months, Primary / NSI ── */
   function psxCatRender(){
